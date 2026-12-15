@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "plugins": ["eslint", "react", "unicorn", "oxc"],
+  "rules": {
+    "eslint/no-undef": "error",
+    "eslint/no-unused-vars": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error"
+  },
+  "overrides": [
+    {
+      "files": ["pb_hooks/**/*.js", "pb_migrations/**/*.js"],
+      "globals": {
+        "migrate": "readonly",
+        "Collection": "readonly",
+        "TextField": "readonly",
+        "AutodateField": "readonly",
+        "onRecordCreateRequest": "readonly",
+        "onRecordUpdateRequest": "readonly",
+        "onRecordDeleteRequest": "readonly",
+        "routerAdd": "readonly",
+        "__hooks": "readonly",
+        "require": "readonly",
+        "module": "readonly",
+        "$dbx": "readonly",
+        "$security": "readonly",
+        "UnauthorizedError": "readonly",
+        "BadRequestError": "readonly",
+        "NotFoundError": "readonly",
+        "DynamicModel": "readonly",
+        "Record": "readonly"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+name: CI
+
+# Lint, format, and prove the image serves PocketBase with the app's ownership
+# rules intact. The release workflow builds the same Dockerfile, so a red run
+# here is the warning not to tag.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - name: Build image for testing
+        run: docker build -t favourite-songs:ci .
+      - name: Check PocketBase and app rules
+        run: |
+          set -euo pipefail
+          container_id=$(docker run -d -p 127.0.0.1:8090:8090 favourite-songs:ci)
+          trap 'docker rm -f "$container_id" >/dev/null' EXIT
+
+          # Gate on the image's own HEALTHCHECK.
+          end=$((SECONDS + 120))
+          until [ "$(docker inspect -f '{{.State.Health.Status}}' "$container_id")" = healthy ] \
+            || [ $SECONDS -gt $end ]; do
+            sleep 2
+          done
+          status=$(docker inspect -f '{{.State.Health.Status}}' "$container_id")
+          if [ "$status" != healthy ]; then
+            docker logs "$container_id"
+            echo "::error::container never became healthy (status: $status)"
+            exit 1
+          fi
+
+          # A temporary superuser lets the smoke test create and remove its own
+          # disposable accounts.
+          smoke_email="ci-smoke@example.test"
+          smoke_password="$(openssl rand -hex 24)"
+          docker exec "$container_id" ./pocketbase superuser upsert "$smoke_email" "$smoke_password"
+          if ! APP_URL=http://127.0.0.1:8090 SMOKE_ADMIN_EMAIL="$smoke_email" \
+            SMOKE_ADMIN_PASSWORD="$smoke_password" npm run smoke; then
+            docker logs "$container_id"
+            echo "::error::smoke test failed"
+            exit 1
+          fi
