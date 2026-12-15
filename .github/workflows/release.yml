@@ -50,6 +50,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=favourite songs
             org.opencontainers.image.description=A small, dark web app for sharing your favourite songs.
+            org.opencontainers.image.licenses=MIT
 
       # The frontend stage builds on the runner's own architecture (its output
       # is static files) and the PocketBase stage only downloads a binary, so
